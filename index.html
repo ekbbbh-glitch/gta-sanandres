@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Neon Şehir</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <canvas id="minimap" width="220" height="220"></canvas>
+    <div id="clock">18:00</div>
+
+    <div id="topright">
+      <div id="money">$0</div>
+      <div id="stars"></div>
+    </div>
+
+    <div id="objective"></div>
+    <div id="toast"></div>
+
+    <div id="bottom">
+      <div id="hint"></div>
+      <div class="bars">
+        <div class="bar"><div id="hpfill"></div><span>SAĞLIK</span></div>
+        <div class="bar car hidden" id="carbar"><div id="carfill"></div><span>ARAÇ</span></div>
+      </div>
+    </div>
+
+    <div id="speedo" class="hidden"><b id="kmh">0</b><small>km/s</small></div>
+    <div id="crosshair"></div>
+  </div>
+
+  <div id="banner" class="hidden"></div>
+  <div id="flash"></div>
+
+  <div id="menu">
+    <div class="panel">
+      <h1>NEON <span>ŞEHİR</span></h1>
+      <p class="sub">Açık dünya şehir oyunu · tarayıcıda oynanır</p>
+      <div class="keys">
+        <div><kbd>W A S D</kbd> yürü / sür</div>
+        <div><kbd>Shift</kbd> koş</div>
+        <div><kbd>Boşluk</kbd> zıpla / el freni</div>
+        <div><kbd>F</kbd> araca bin / in</div>
+        <div><kbd>Fare</kbd> kamera</div>
+        <div><kbd>Sol Tık</kbd> yumruk</div>
+        <div><kbd>H</kbd> korna</div>
+        <div><kbd>T</kbd> zamanı ilerlet</div>
+        <div><kbd>Q</kbd> gölge aç/kapat</div>
+        <div><kbd>Esc</kbd> duraklat</div>
+      </div>
+      <p class="goal">Sarı işaretçilere ulaşıp para kazan. Yayalara ya da araçlara çarparsan polis peşine düşer!</p>
+      <button id="play">OYNA</button>
+      <p class="foot" id="loadmsg">Yükleniyor…</p>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

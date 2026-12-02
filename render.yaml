@@ -1,0 +1,10 @@
+# Render Blueprint: derleme adımı olmayan statik site
+services:
+  - type: web
+    name: neon-sehir
+    runtime: static
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=300
