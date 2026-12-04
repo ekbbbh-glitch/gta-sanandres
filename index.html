@@ -27,13 +27,16 @@
     </div>
 
     <div id="objective"></div>
+    <div id="place"></div>
+    <div id="gps" class="hidden"></div>
     <div id="toast"></div>
 
     <div id="bottom">
       <div id="hint"></div>
       <div class="bars">
         <div class="bar"><div id="hpfill"></div><span>SAĞLIK</span></div>
-        <div class="bar car hidden" id="carbar"><div id="carfill"></div><span>ARAÇ</span></div>
+        <div class="bar car hidden" id="carbar"><div id="carfill"></div><span id="carlabel">ARAÇ</span></div>
+        <div class="bar sta"><div id="stafill"></div><span>KONDİSYON</span></div>
       </div>
     </div>
 
@@ -42,6 +45,7 @@
   </div>
 
   <div id="banner" class="hidden"></div>
+  <div id="fade"></div>
   <div id="flash"></div>
 
   <div id="menu">
@@ -49,19 +53,24 @@
       <h1>NEON <span>ŞEHİR</span></h1>
       <p class="sub">Açık dünya şehir oyunu · tarayıcıda oynanır</p>
       <div class="keys">
-        <div><kbd>W A S D</kbd> yürü / sür</div>
-        <div><kbd>Shift</kbd> koş</div>
-        <div><kbd>Boşluk</kbd> zıpla / el freni</div>
-        <div><kbd>F</kbd> araca bin / in</div>
+        <div><kbd>W A S D</kbd> yürü / sür / uç</div>
+        <div><kbd>Shift</kbd> koş (heli: alçal)</div>
+        <div><kbd>Boşluk</kbd> zıpla / el freni / yüksel</div>
+        <div><kbd>F</kbd> etkileşim: bin, kapı, asansör, spor</div>
         <div><kbd>Fare</kbd> kamera</div>
         <div><kbd>Sol Tık</kbd> yumruk</div>
+        <div><kbd>M</kbd> büyük harita</div>
+        <div><kbd>P</kbd> telefon</div>
+        <div><kbd>G</kbd> merdivenden in</div>
         <div><kbd>H</kbd> korna</div>
         <div><kbd>T</kbd> zamanı ilerlet</div>
         <div><kbd>Q</kbd> gölge aç/kapat</div>
         <div><kbd>Esc</kbd> duraklat</div>
       </div>
-      <p class="goal">Sarı işaretçilere ulaşıp para kazan. Yayalara ya da araçlara çarparsan polis peşine düşer!</p>
-      <button id="play">OYNA</button>
+      <p class="goal">Binalara gir, spor yap, yemek ye, helikopterle uç. Yayalara ya da araçlara çarparsan polis peşine düşer!</p>
+      <button id="play">HİKÂYE MODU</button>
+      <button id="free" class="alt">SERBEST MOD</button>
+      <button id="newgame" class="alt hidden">YENİ OYUN</button>
       <p class="foot" id="loadmsg">Yükleniyor…</p>
     </div>
   </div>

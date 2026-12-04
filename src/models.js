@@ -122,18 +122,29 @@ export function syncCarMesh(mesh, body, time) {
 const SKINS = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
 const SHIRTS = [0xc0392b, 0x2980b9, 0x27ae60, 0xf39c12, 0x8e44ad, 0x7f8c8d, 0x16a085, 0xecf0f1, 0x34495e];
 const PANTS = [0x2c3e50, 0x1b1b1b, 0x4a4a4a, 0x5b4636, 0x30415d];
+const HAIRS = [0x1a1008, 0x3a2412, 0x6b4a2a, 0x111111, 0xb08a4a];
 
+// opts: { skin, shirt, pants, hair, female, own } — own: true ise malzemeler paylaşılmaz (oyuncu için)
 export function createHumanMesh(opts = {}) {
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  const skin = stdMat(opts.skin ?? pick(SKINS), { metalness: 0, roughness: 0.8 });
-  const shirt = stdMat(opts.shirt ?? pick(SHIRTS), { metalness: 0, roughness: 0.8 });
-  const pants = stdMat(opts.pants ?? pick(PANTS), { metalness: 0, roughness: 0.9 });
+  const mk = (c, o) => (opts.own ? new THREE.MeshStandardMaterial({ color: c, roughness: o.roughness, metalness: 0 }) : stdMat(c, o));
+  const skin = mk(opts.skin ?? pick(SKINS), { metalness: 0, roughness: 0.8 });
+  const shirt = mk(opts.shirt ?? pick(SHIRTS), { metalness: 0, roughness: 0.8 });
+  const pants = mk(opts.pants ?? pick(PANTS), { metalness: 0, roughness: 0.9 });
+  const hairMat = mk(opts.hair ?? pick(HAIRS), { metalness: 0, roughness: 0.9 });
+  const female = !!opts.female;
   const g = new THREE.Group();
   const torso = new THREE.Mesh(box(0.5, 0.7, 0.28), shirt);
   torso.position.y = 1.15;
   const head = new THREE.Mesh(box(0.3, 0.3, 0.3), skin);
   head.position.y = 1.67;
-  g.add(torso, head);
+  const hair = new THREE.Mesh(box(0.33, female ? 0.42 : 0.14, 0.33), hairMat);
+  hair.position.set(0, female ? 1.64 : 1.86, female ? -0.03 : -0.01);
+  // Göbek: yağ arttıkça görünür olur
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), shirt);
+  belly.position.set(0, 0.98, 0.14);
+  belly.visible = false;
+  g.add(torso, head, hair, belly);
   const mkLimb = (w, h, d, mat, x, y) => {
     const pivot = new THREE.Group();
     pivot.position.set(x, y, 0);
@@ -148,7 +159,7 @@ export function createHumanMesh(opts = {}) {
   const armL = mkLimb(0.14, 0.65, 0.14, shirt, -0.33, 1.47);
   const armR = mkLimb(0.14, 0.65, 0.14, shirt, 0.33, 1.47);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  g.userData = { legL, legR, armL, armR };
+  g.userData = { legL, legR, armL, armR, torso, belly, head, hair, shirt, skin, pants, hairMat, female, own: !!opts.own };
   return g;
 }
 
@@ -159,4 +170,42 @@ export function animateHuman(mesh, phase, amount) {
   u.legR.rotation.x = -s;
   u.armL.rotation.x = -s * 0.8;
   u.armR.rotation.x = s * 0.8;
+}
+
+// Beden değişimi: d = body.derived(...) — kollar, göğüs, bacak ve göbek ölçeklenir
+export function applyBody(mesh, d) {
+  const u = mesh.userData;
+  const sh = (u.female ? 0.9 : 1) * d.shoulder;
+  u.torso.scale.set(d.chest * (u.female ? 0.92 : 1), 1, 0.92 + (d.chest - 1) * 0.5 + d.belly * 0.25);
+  const armX = 0.2 * d.chest * (u.female ? 0.92 : 1) + 0.06 + 0.075 * d.arm;
+  u.armL.position.x = -armX * sh; u.armR.position.x = armX * sh;
+  for (const a of [u.armL, u.armR]) a.children[0].scale.set(d.arm, 1, d.arm);
+  const legX = 0.13 * (0.9 + d.leg * 0.2);
+  u.legL.position.x = -legX; u.legR.position.x = legX;
+  for (const l of [u.legL, u.legR]) l.children[0].scale.set(d.leg, 1, d.leg);
+  const bv = d.belly > 0.03;
+  u.belly.visible = bv;
+  if (bv) {
+    u.belly.scale.set(0.85 + d.belly * 0.55, 0.8 + d.belly * 0.6, 0.55 + d.belly * 1.15);
+    u.belly.position.z = 0.1 + d.belly * 0.1;
+  }
+}
+
+// Kıyafet rengi (yalnızca own:true meshler için güvenli)
+export function setShirtColor(mesh, hex) {
+  const u = mesh.userData;
+  if (u.own) u.shirt.color.setHex(hex);
+}
+
+// Görünümü (ten, saç, kıyafet) yeniden ayarla — karakter değiştirirken
+export function setLook(mesh, look) {
+  const u = mesh.userData;
+  if (!u.own) return;
+  u.skin.color.setHex(look.skin); u.shirt.color.setHex(look.shirt);
+  u.pants.color.setHex(look.pants); u.hairMat.color.setHex(look.hair);
+  if (u.female !== !!look.female) {
+    u.female = !!look.female;
+    u.hair.scale.set(1, look.female ? 3 : 1, 1);
+    u.hair.position.set(0, look.female ? 1.64 : 1.86, look.female ? -0.03 : -0.01);
+  }
 }

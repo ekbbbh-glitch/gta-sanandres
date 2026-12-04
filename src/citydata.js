@@ -34,12 +34,17 @@ export function generateCity(seed = 20260511) {
       const dist = Math.hypot(cx, cz);
       const downtown = dist < 130;
 
-      // Park bloğu
-      if (!downtown && rnd() < 0.09) {
-        parks.push({ i, j, ...r });
+      // Park bloğu (bazıları sabit: calisthenics ve oyun parkı)
+      const forced = FORCED_PARKS.find((f) => f.i === i && f.j === j);
+      if (forced || (!downtown && rnd() < 0.09)) {
+        const park = { i, j, ...r, kind: forced ? forced.kind : 'plain', equipment: [], spots: [] };
+        if (forced) fillPark(park, cx, cz);
+        parks.push(park);
         for (let t = 0; t < 14; t++) {
           const x = r.x0 + 6 + rnd() * (r.x1 - r.x0 - 12);
           const z = r.z0 + 6 + rnd() * (r.z1 - r.z0 - 12);
+          // Donanım alanının (merkez) dışında kalsın
+          if (forced && Math.abs(x - cx) < 22 && Math.abs(z - cz) < 22) continue;
           const h = 5 + rnd() * 4;
           trees.push({ x, z, h });
           addSolid(i, j, { x0: x - 0.45, x1: x + 0.45, z0: z - 0.45, z1: z + 0.45, tree: true });
@@ -79,10 +84,14 @@ export function generateCity(seed = 20260511) {
         let h = 10 + Math.pow(t, 1.5) * (55 + rnd() * 45) + rnd() * 14;
         if (downtown && rnd() < 0.35) h += 30 + rnd() * 40;
         const b = {
+          id: buildings.length,
           x0, x1, z0, z1, h, i, j,
+          blk: { bx0, bx1, bz0, bz1 },
           color: PALETTE[Math.floor(rnd() * PALETTE.length)],
           roofBox: rnd() < 0.6,
           neon: null,
+          kind: 'apartment',
+          door: null,
         };
         if (rnd() < 0.4 && h > 14) {
           b.neon = {
@@ -94,11 +103,137 @@ export function generateCity(seed = 20260511) {
           };
         }
         buildings.push(b);
-        addSolid(i, j, { x0, x1, z0, z1 });
+        addSolid(i, j, { x0, x1, z0, z1, h });
       }
     }
   }
-  return { buildings, parks, trees, solids };
+
+  // Kapılar, özel binalar, helipadler
+  const doors = [];
+  for (const b of buildings) {
+    b.door = makeDoor(b, rnd);
+    if (b.door) doors.push(b.door);
+  }
+  const specials = assignSpecials(buildings);
+  const helipads = assignHelipads(buildings);
+  return { buildings, parks, trees, solids, doors, specials, helipads };
+}
+
+// ---------- Sabit parklar ----------
+const FORCED_PARKS = [
+  { i: 5, j: 4, kind: 'calisthenics' },
+  { i: 2, j: 3, kind: 'playground' },
+  { i: 6, j: 6, kind: 'calisthenics' },
+  { i: 1, j: 5, kind: 'playground' },
+];
+
+// Donanım yerleşimi (park merkezine göre). spots: etkileşim noktaları.
+function fillPark(park, cx, cz) {
+  const eq = park.equipment, spots = park.spots;
+  const add = (type, dx, dz, rot = 0, spot = null) => {
+    eq.push({ type, x: cx + dx, z: cz + dz, rot });
+    if (spot) spots.push({ kind: spot, x: cx + dx, z: cz + dz, label: spot });
+  };
+  if (park.kind === 'calisthenics') {
+    add('pullup', -9, -8, 0, 'pullup');
+    add('pullup', -3, -8, 0, 'pullup');
+    add('pullup', 3, -8, 0, 'pullup');
+    add('dip', 9, -8, 0, 'dip');
+    add('dip', 9, -2, Math.PI / 2, 'dip');
+    add('monkey', -2, 5, 0, 'monkey');
+    add('mat', 9, 6, 0, 'pushup');
+    add('mat', 13, 6, 0, 'pushup');
+    add('bench', -12, 5, Math.PI / 2, null);
+  } else {
+    add('swing', -8, -6, 0, 'swing');
+    add('swing', -8, 2, 0, 'swing');
+    add('slide', 6, -6, 0, null);
+    add('seesaw', 6, 4, 0, null);
+    add('sandbox', -2, 9, 0, null);
+    add('bench', 12, -2, Math.PI / 2, null);
+  }
+}
+
+// ---------- Kapı ----------
+// Kapı, blok sınırına bakan (sokağa açılan) bir cepheye konur.
+function makeDoor(b, rnd) {
+  const { bx0, bx1, bz0, bz1 } = b.blk;
+  const eps = 0.01;
+  const faces = [];
+  if (Math.abs(b.z0 - bz0) < eps) faces.push({ nx: 0, nz: -1, ax: 'x' });
+  if (Math.abs(b.z1 - bz1) < eps) faces.push({ nx: 0, nz: 1, ax: 'x' });
+  if (Math.abs(b.x0 - bx0) < eps) faces.push({ nx: -1, nz: 0, ax: 'z' });
+  if (Math.abs(b.x1 - bx1) < eps) faces.push({ nx: 1, nz: 0, ax: 'z' });
+  if (!faces.length) return null;
+  const f = faces[Math.floor(rnd() * faces.length)];
+  const w = b.x1 - b.x0, d = b.z1 - b.z0;
+  let x, z;
+  if (f.ax === 'x') {
+    x = (b.x0 + b.x1) / 2 + (rnd() - 0.5) * Math.min(w * 0.4, 10);
+    z = f.nz < 0 ? b.z0 : b.z1;
+  } else {
+    z = (b.z0 + b.z1) / 2 + (rnd() - 0.5) * Math.min(d * 0.4, 10);
+    x = f.nx < 0 ? b.x0 : b.x1;
+  }
+  return {
+    bid: b.id, x, z, nx: f.nx, nz: f.nz,
+    // kapının önündeki (kaldırım) etkileşim noktası
+    ix: x + f.nx * 1.7, iz: z + f.nz * 1.7,
+  };
+}
+
+// ---------- Özel binalar ----------
+// [tür, hedef x, hedef z, tabela, kısıtlar]
+const SPECIAL_DEFS = [
+  ['grocery',    60,   50, 'SELİM MARKET',   { maxH: 40 }],
+  ['home',      -60,   70, 'SİTE APARTMANI', { minH: 24 }],
+  ['gym',      -120,  -40, 'DEMİR SPOR',     { maxH: 45 }],
+  ['burger',    110,  -70, 'NEON BURGER',    { maxH: 45 }],
+  ['cafe',      -40, -110, 'KAFE ORBİT',     { maxH: 45 }],
+  ['grocery',  -200,  150, 'MAVİ MARKET',    { maxH: 40 }],
+  ['doner',     200,  150, 'DÖNERCİ ZEKİ',   { maxH: 40 }],
+  ['gym',       190, -180, 'FORM FİTNESS',   { maxH: 45 }],
+];
+
+function assignSpecials(buildings) {
+  const out = [];
+  for (const [kind, tx, tz, name, c] of SPECIAL_DEFS) {
+    let best = null, bd = Infinity;
+    for (const b of buildings) {
+      if (b.kind !== 'apartment' || !b.door) continue;
+      if (c.maxH && b.h > c.maxH) continue;
+      if (c.minH && b.h < c.minH) continue;
+      const d = Math.hypot((b.x0 + b.x1) / 2 - tx, (b.z0 + b.z1) / 2 - tz);
+      if (d < bd) { bd = d; best = b; }
+    }
+    if (!best) continue;
+    best.kind = kind;
+    best.name = name;
+    best.neon = null;                 // tabela ayrı çizilir
+    out.push({ kind, bid: best.id, name });
+  }
+  return out;
+}
+
+// ---------- Helipadler ----------
+// En yüksek, çatısı geniş 3 bina. Hikâye için en yüksek olan 'atlas' kulesidir.
+function assignHelipads(buildings) {
+  const cand = buildings
+    .filter((b) => b.kind === 'apartment' && b.door && Math.min(b.x1 - b.x0, b.z1 - b.z0) >= 22)
+    .sort((a, b) => b.h - a.h);
+  const pads = [];
+  const names = ['ATLAS KULE', 'ZİRVE PLAZA', 'MERKEZ İŞHANI'];
+  for (const b of cand) {
+    if (pads.length >= 3) break;
+    // Birbirine çok yakın kuleleri seçme
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+    if (pads.some((p) => Math.hypot(p.x - cx, p.z - cz) < 120)) continue;
+    b.kind = 'tower';
+    b.name = names[pads.length];
+    b.roofBox = false;
+    pads.push({ bid: b.id, x: cx, z: cz, y: b.h + 0.25, r: 7, name: b.name, hatch: { x: b.x1 - 3.6, z: b.z1 - 3.6 } });
+  }
+  return pads;
 }
 
 // Daire - AABB çarpışması (bina, ağaç gövdesi, dünya sınırı)
@@ -109,7 +244,8 @@ export class CityMap {
   }
 
   // out.dx/out.dz: dairenin geri itilmesi gereken yer değiştirme
-  push(x, z, r, out) {
+  // y verilirse (helikopter), binanın çatısından yüksekteyken o bina engel sayılmaz
+  push(x, z, r, out, y) {
     let cx = x, cz = z;
     out.hit = false;
     const i0 = Math.max(0, Math.floor((x - r + LIM) / C));
@@ -122,6 +258,7 @@ export class CityMap {
         if (!list) continue;
         for (let k = 0; k < list.length; k++) {
           const s = list[k];
+          if (y !== undefined && s.h !== undefined && y > s.h - 0.3) continue;
           const qx = clamp(cx, s.x0, s.x1);
           const qz = clamp(cz, s.z0, s.z1);
           const ddx = cx - qx, ddz = cz - qz;

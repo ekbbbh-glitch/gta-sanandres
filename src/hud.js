@@ -15,6 +15,10 @@ export class HUD {
     this.hpfill = $('hpfill');
     this.carfill = $('carfill');
     this.carbar = $('carbar');
+    this.carlabel = $('carlabel');
+    this.stafill = $('stafill');
+    this.place = $('place');
+    this.gps = $('gps');
     this.speedo = $('speedo');
     this.kmh = $('kmh');
     this.clock = $('clock');
@@ -72,13 +76,22 @@ export class HUD {
 
   setHealth(p) { this.hpfill.style.width = Math.max(0, Math.min(100, p)) + '%'; }
 
-  setVehicle(v) {
+  setVehicle(v, label = 'ARAÇ', maxSpeed = 0) {
     this.carbar.classList.toggle('hidden', !v);
     this.speedo.classList.toggle('hidden', !v);
     if (v) {
       this.carfill.style.width = Math.max(0, v.health) + '%';
       this.kmh.textContent = Math.round(Math.abs(v.speed) * 3.6);
+      if (this.carlabel.textContent !== label) this.carlabel.textContent = label;
     }
+    void maxSpeed;
+  }
+
+  setStamina(p) { this.stafill.style.width = Math.max(0, Math.min(100, p * 100)) + '%'; }
+  setPlace(t) { if (this.place.textContent !== t) this.place.textContent = t; }
+  setGps(t) {
+    this.gps.classList.toggle('hidden', !t);
+    if (t && this.gps.textContent !== t) this.gps.textContent = t;
   }
 
   setHint(t) { if (this.hint.textContent !== t) this.hint.textContent = t; }
@@ -115,7 +128,7 @@ export class HUD {
   }
 
   // Mini harita: oyuncu merkezde, harita oyuncunun baktığı yöne göre döner
-  drawMinimap(player, heading, cops, target, vehicles) {
+  drawMinimap(player, heading, cops, target, vehicles, wp) {
     const g = this.mctx, W = this.mm.width, half = W / 2;
     const zoom = 1.7;
     const s = this.mapScale * zoom;
@@ -150,6 +163,14 @@ export class HUD {
       const d = Math.hypot(dx, dz), maxR = half - 12;
       if (d > maxR) { tx = player.x * s + (dx / d) * maxR; tz = player.z * s + (dz / d) * maxR; }
       g.beginPath(); g.arc(tx, tz, 7, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
+    if (wp) {
+      g.fillStyle = '#3b8bff'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+      let wx = wp.x * s, wz = wp.z * s;
+      const dx = wx - player.x * s, dz = wz - player.z * s;
+      const d = Math.hypot(dx, dz), maxR = half - 12;
+      if (d > maxR) { wx = player.x * s + (dx / d) * maxR; wz = player.z * s + (dz / d) * maxR; }
+      g.beginPath(); g.arc(wx, wz, 6, 0, Math.PI * 2); g.fill(); g.stroke();
     }
     g.restore();
 

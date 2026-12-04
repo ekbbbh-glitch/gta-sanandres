@@ -35,6 +35,17 @@ export class GameAudio {
     this.sirOsc.connect(sf).connect(this.sirGain).connect(this.master);
     this.sirOsc.start();
 
+    // Helikopter rotoru
+    this.rotOsc = ctx.createOscillator();
+    this.rotOsc.type = 'sawtooth';
+    this.rotOsc.frequency.value = 38;
+    const rf = ctx.createBiquadFilter();
+    rf.type = 'lowpass'; rf.frequency.value = 260;
+    this.rotGain = ctx.createGain();
+    this.rotGain.gain.value = 0;
+    this.rotOsc.connect(rf).connect(this.rotGain).connect(this.master);
+    this.rotOsc.start();
+
     // Gürültü tamponu (çarpma için)
     const len = ctx.sampleRate * 0.5;
     this.noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -50,6 +61,14 @@ export class GameAudio {
     this.engGain.gain.setTargetAtTime(g, t, 0.08);
     this.engOsc.frequency.setTargetAtTime(48 + speedRatio * 150 + throttle * 22, t, 0.08);
     this.engFilter.frequency.setTargetAtTime(380 + speedRatio * 900, t, 0.1);
+  }
+
+  // spool 0..1 rotor devri
+  setRotor(spool) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.rotGain.gain.setTargetAtTime(spool * 0.14, t, 0.1);
+    this.rotOsc.frequency.setTargetAtTime(24 + spool * 22, t, 0.1);
   }
 
   // level 0..1: yakındaki polis sirenlerinin gürlüğü

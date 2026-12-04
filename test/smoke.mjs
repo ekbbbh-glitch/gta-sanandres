@@ -18,7 +18,7 @@ const { groundAt } = await import('../src/player.js');
 
 const game = new Game(fake());
 ok('Game oluşturuldu');
-game.begin();
+game.begin('free');
 game.state = 'play';
 game.paused = false;
 

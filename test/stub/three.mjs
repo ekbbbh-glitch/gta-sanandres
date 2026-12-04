@@ -20,9 +20,11 @@ export function fake() {
 }
 export const ACESFilmicToneMapping = fake();
 export const AdditiveBlending = fake();
+export const AmbientLight = fake();
 export const BoxGeometry = fake();
 export const BufferAttribute = fake();
 export const CanvasTexture = fake();
+export const CircleGeometry = fake();
 export const Color = fake();
 export const ConeGeometry = fake();
 export const CylinderGeometry = fake();
@@ -38,7 +40,9 @@ export const MeshStandardMaterial = fake();
 export const PCFSoftShadowMap = fake();
 export const PerspectiveCamera = fake();
 export const PlaneGeometry = fake();
+export const PointLight = fake();
 export const RepeatWrapping = fake();
+export const RingGeometry = fake();
 export const SRGBColorSpace = fake();
 export const Scene = fake();
 export const SphereGeometry = fake();

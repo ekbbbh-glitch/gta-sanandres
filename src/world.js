@@ -72,6 +72,7 @@ export class World {
     this.time = 17.6; // başlangıç saati (gün batımı)
     this.timeScale = 24 / 600; // 10 dakikada bir gün
     this.shadowsOn = true;
+    this.indoor = false;       // iç mekânda güneş/gökyüzü kapatılır
 
     this._buildGround();
     this._buildRoads();
@@ -339,6 +340,14 @@ export class World {
     }
     this.hemi.intensity = lerp(0.28, 0.85, day);
     this.hemi.color.set(0xbfd8ff).lerp(new THREE.Color(0x4a5a99), this.nightF);
+
+    if (this.indoor) {
+      this.sun.intensity = 0;
+      this.hemi.intensity = 0.05;
+      this.scene.background.setHex(0x0b0d14);
+      this.scene.fog.color.setHex(0x0b0d14);
+      this.scene.fog.near = 80; this.scene.fog.far = 600;
+    } else this.scene.fog.near = 120;
 
     // Pencereler, neon, lambalar
     this.winMat.emissiveIntensity = this.nightF * 1.35;
